@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Birthday Cake</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #111827;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    .container {
+      text-align: center;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Cake Base Structure */
+    .cake-container {
+      position: relative;
+      width: 250px;
+      height: 200px;
+      margin-top: 60px;
+      cursor: pointer;
+    }
+
+    .plate {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 270px;
+      height: 16px;
+      background: #e5e7eb;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .layer-bottom {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 220px;
+      height: 70px;
+      background: #f472b6;
+      border-radius: 12px 12px 4px 4px;
+      box-shadow: inset 0 -10px 0 #ec4899;
+    }
+
+    .layer-top {
+      position: absolute;
+      bottom: 86px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 170px;
+      height: 60px;
+      background: #fbcfe8;
+      border-radius: 12px 12px 4px 4px;
+      box-shadow: inset 0 -8px 0 #f472b6;
+    }
+
+    .frosting {
+      position: absolute;
+      top: -10px;
+      left: 0;
+      width: 100%;
+      height: 20px;
+      background: #ffffff;
+      border-radius: 10px;
+    }
+
+    /* Candle */
+    .candle {
+      position: absolute;
+      bottom: 146px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: 50px;
+      background: repeating-linear-gradient(
+        45deg,
+        #60a5fa,
+        #60a5fa 8px,
+        #ffffff 8px,
+        #ffffff 16px
+      );
+      border-radius: 4px 4px 0 0;
+    }
+
+    .wick {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2px;
+      height: 8px;
+      background: #374151;
+    }
+
+    /* Flame Animation */
+    .flame {
+      position: absolute;
+      top: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: 24px;
+      background: #f97316;
+      border-radius: 50% 50% 20% 20%;
+      box-shadow: 0 0 15px #fbbf24, 0 0 30px #f97316;
+      animation: flicker 0.6s infinite alternate ease-in-out;
+      transform-origin: center bottom;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .flame-inner {
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 8px;
+      height: 12px;
+      background: #fef08a;
+      border-radius: 50%;
+    }
+
+    @keyframes flicker {
+      0% { transform: translateX(-50%) scale(1) rotate(-2deg); }
+      100% { transform: translateX(-50%) scale(1.1) rotate(2deg); }
+    }
+
+    /* Smoke animation when blown out */
+    .smoke {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 8px;
+      height: 8px;
+      background: rgba(200, 200, 200, 0.6);
+      border-radius: 50%;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .smoke.active {
+      animation: rise 1.5s ease-out forwards;
+    }
+
+    @keyframes rise {
+      0% { opacity: 0.8; transform: translateX(-50%) translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-40px) scale(3); }
+    }
+
+    /* Message UI */
+    .message {
+      margin-top: 30px;
+      font-size: 1.5rem;
+      font-weight: 600;
+      min-height: 40px;
+      transition: opacity 0.5s ease;
+    }
+
+    .btn {
+      margin-top: 20px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #111827;
+      background: #f59e0b;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(245, 158, 11, 0.4);
+      transition: transform 0.1s ease, background-color 0.2s ease;
+    }
+
+    .btn:hover {
+      background: #fbbf24;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="container">
+    <div class="cake-container" id="cake" onclick="blowCandle()">
+      <div class="plate"></div>
+      <div class="layer-bottom"></div>
+      <div class="layer-top">
+        <div class="frosting"></div>
+      </div>
+      <div class="candle">
+        <div class="wick"></div>
+        <div class="flame" id="flame">
+          <div class="flame-inner"></div>
+        </div>
+        <div class="smoke" id="smoke"></div>
+      </div>
+    </div>
+
+    <div class="message" id="message">Make a wish and blow out the candle!</div>
+    <button class="btn" id="action-btn" onclick="toggleCandle()">Blow Out Candle</button>
+  </div>
+
+  <script>
+    let isLit = true;
+
+    function blowCandle() {
+      if (!isLit) return;
+      isLit = false;
+
+      // Hide flame and show smoke
+      const flame = document.getElementById('flame');
+      const smoke = document.getElementById('smoke');
+      const message = document.getElementById('message');
+      const btn = document.getElementById('action-btn');
+
+      flame.style.opacity = '0';
+      flame.style.transform = 'translateX(-50%) scale(0)';
+      
+      smoke.classList.add('active');
+
+      message.innerText = '🎉 Happy Birthday! Your wish is on its way! 🎂';
+      btn.innerText = 'Relight Candle';
+
+      triggerConfetti();
+    }
+
+    function toggleCandle() {
+      if (isLit) {
+        blowCandle();
+      } else {
+        // Relight candle
+        isLit = true;
+        const flame = document.getElementById('flame');
+        const smoke = document.getElementById('smoke');
+        const message = document.getElementById('message');
+        const btn = document.getElementById('action-btn');
+
+        flame.style.opacity = '1';
+        flame.style.transform = 'translateX(-50%) scale(1)';
+        smoke.classList.remove('active');
+
+        message.innerText = 'Make a wish and blow out the candle!';
+        btn.innerText = 'Blow Out Candle';
+      }
+    }
+
+    // Simple built-in Confetti burst logic
+    function triggerConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const particles = [];
+      const colors = ['#f472b6', '#60a5fa', '#f59e0b', '#10b981', '#a855f7'];
+
+      for (let i = 0; i < 80; i++) {
+        particles.push({
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          vx: (Math.random() - 0.5) * 12,
+          vy: (Math.random() - 0.8) * 12,
+          size: Math.random() * 8 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          gravity: 0.2,
+          alpha: 1
+        });
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let active = false;
+
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.alpha -= 0.01;
+
+          if (p.alpha > 0) {
+            active = true;
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+          }
+        });
+
+        if (active) {
+          requestAnimationFrame(render);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      render();
+    }
+  </script>
+</body>
+</html>
